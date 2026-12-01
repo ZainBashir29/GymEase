@@ -60,7 +60,7 @@ router.route("/change-password/:token").post(changePassword);
 
 router
   .route("/refresh-token")
-  .post(verifyJwt, role("Member", "Trainer", "Admin"), refreshAccessToken);
+  .post(refreshAccessToken);
 
 router
   .route("/member/update/full-name")
