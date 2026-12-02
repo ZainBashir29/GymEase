@@ -29,31 +29,53 @@ const noRefreshEndpoints = [
   "/auth/logout",
 ];
 
+let refreshPromise = null;
+let isRedirectingToLogin = false;
+
+const refreshAccessToken = () => {
+  if (!refreshPromise) {
+    refreshPromise = axios
+      .post(
+        `${API_BASE_URL}/auth/refresh-token`,
+        {},
+        { withCredentials: true },
+      )
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+
+  return refreshPromise;
+};
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
     const isExemptEndpoint = noRefreshEndpoints.some((path) =>
-      originalRequest.url?.includes(path),
+      originalRequest?.url?.includes(path),
     );
 
     if (
       error.response?.status === 401 &&
+      originalRequest &&
       !originalRequest._retry &&
       !isExemptEndpoint
     ) {
       originalRequest._retry = true;
 
       try {
-        await axios.post(
-          `${API_BASE_URL}/auth/refresh-token`,
-          {},
-          { withCredentials: true },
-        );
-
+        await refreshAccessToken();
         return api(originalRequest);
       } catch (refreshError) {
-        window.location.href = "/login";
+        if (
+          typeof window !== "undefined" &&
+          !isRedirectingToLogin &&
+          window.location.pathname !== "/login"
+        ) {
+          isRedirectingToLogin = true;
+          window.location.href = "/login";
+        }
         return Promise.reject(refreshError);
       }
     }
