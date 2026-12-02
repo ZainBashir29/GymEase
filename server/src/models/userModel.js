@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import crypto from "crypto";
 
 const userSchema = new mongoose.Schema(
   {
@@ -90,6 +91,26 @@ userSchema.methods.generateRefreshToken = function () {
     process.env.REFRESH_TOKEN_SECRET,
     {
       expiresIn: process.env.REFRESH_TOKEN_EXPIRY,
+      jwtid: crypto.randomUUID(),
+    },
+  );
+};
+
+userSchema.statics.rotateRefreshToken = async function (
+  userId,
+  currentRefreshToken,
+  nextRefreshToken,
+) {
+  return this.findOneAndUpdate(
+    {
+      _id: userId,
+      refreshToken: currentRefreshToken,
+    },
+    {
+      $set: { refreshToken: nextRefreshToken },
+    },
+    {
+      new: true,
     },
   );
 };

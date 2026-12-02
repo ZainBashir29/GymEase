@@ -400,12 +400,18 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
     if (!user) {
       throw new ApiError(401, "Invalid refresh token");
     }
-    if (receivedRefreshToken !== user.refreshToken) {
+
+    const accessToken = user.generateAccessToken();
+    const refreshToken = user.generateRefreshToken();
+
+    const updatedUser = await User.rotateRefreshToken(
+      user._id,
+      receivedRefreshToken,
+      refreshToken,
+    );
+    if (!updatedUser) {
       throw new ApiError(401, "Refresh token is expired or invalid");
     }
-    const { accessToken, refreshToken } = await generateAccessAndRefreshTokens(
-      decodedToken._id,
-    );
     res
       .status(200)
       .cookie("accessToken", accessToken, cookieOptions)
